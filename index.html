@@ -244,6 +244,22 @@
   .acct-id { font-size: 10px; color: #9ca3af; font-variant-numeric: tabular-nums; margin-top: 1px; }
   .err-cell { color: #b91c1c; text-align: left !important; font-size: 12px; }
 
+  .u-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .u-table { min-width: 980px; }
+  .u-table th, .u-table td { padding: 8px 10px; vertical-align: top; }
+  .u-table thead th { text-align: right; }
+  .u-table thead th:first-child { text-align: left; vertical-align: bottom; }
+  .u-table .u-grp { border-left: 1px solid #e5e7eb; }
+  .u-table th.u-per { text-align: center; color: #374151; font-size: 11px; }
+  .u-dates { display: block; font-weight: 500; text-transform: none; letter-spacing: 0; color: #9ca3af; font-size: 10px; margin-top: 2px; }
+  .u-url { max-width: 260px; word-break: break-all; }
+  .u-url a { color: #4338ca; text-decoration: none; font-weight: 600; }
+  .u-url a:hover { text-decoration: underline; }
+  .u-unres { font-weight: 600; color: #92400e; }
+  .u-sub { font-size: 10.5px; color: #9ca3af; margin-top: 2px; font-weight: 400; word-break: normal; }
+  .u-note { font-size: 11px; color: #6b7280; margin-top: 6px; line-height: 1.5; }
+  .u-err { color: #b91c1c; }
+
   .section-title {
     font-size: 11px; font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.08em;
@@ -397,7 +413,7 @@
   <div class="topbar">
     <div class="title-block">
       <h1>Lance Morgan — Meta Ads Dashboard</h1>
-      <div class="sub">2 accounts combined, split by <b>Everything Else</b> vs <b>4 Questions Lead Form</b> (webinar and quiz campaigns left out). <b>Today</b> &amp; <b>Yesterday</b>. <span id="updated"></span></div>
+      <div class="sub">2 accounts combined (webinar, quiz and 4 Questions Lead Form campaigns left out). <b>Today</b> &amp; <b>Yesterday</b>, plus a per-URL tracker with <b>Last 7 days</b>. <span id="updated"></span></div>
     </div>
     <button id="refresh" class="refresh-btn">
       <span class="dot"></span>
@@ -413,12 +429,13 @@
   </div>
 
   <div class="footnote">
+    <b>Per URL tracker</b> (Phil 2026-12-01): every Meta ad in both accounts, any campaign, grouped by the landing page it sends people to. Clicks and cost = Meta link clicks and amount spent per ad. Calls = Hyros College Funding Calls (Tax Scholarship calls, last click a Meta ad) credited to each ad. Conv. rate = calls ÷ link clicks. Last 7 days = the 7 full days before today, Mountain time (Meta's own "Last 7 days"). An ad's URL is its own link, or for ads built from an existing post, that post's link, or failing both, the page GHL recorded for people who arrived from that ad (college.legetty.com/meta-page and /meta-var are the /meta A/B split and count as /meta). Ads not placed yet sit on the "not resolved" row.<br>
     <b>Webinar and Quiz Funnel are no longer shown</b> (Phil 2026-11-16): their campaigns are still kept out of Everything Else, the conversion rate and the decision budget, but get no tile, table line or budget card.<br>
     <b>Webinar bucket</b>: any campaign OR ad set whose name contains "webinar", anywhere in the name, across both accounts.
     Same rule drives the spend split, the conversion tile, and the budget tracker.
     <b>Everything Else</b> = all other campaigns.
     <b>Quiz Funnel</b> = any campaign whose name contains "quiz". It is its own bucket for spend and leads and never counts toward Webinar or Everything Else. Its primary result is <b>Qualified Quiz Leads</b>, the <code>QuizQualified</code> custom pixel event; Quiz Leads is the Meta <code>lead</code> event on the quiz campaign. Quiz budget is broken out on its own in the daily budget tracker.<br>
-    <b>4 Questions Lead Form</b> = the campaign <code>TOF | 4 Questions Lead Form</code> (Main, ID 52583581834983). Its own bucket for spend, leads and budget, never counted in Webinar, Quiz or Everything Else. Its primary result is <b>Lead Form Leads</b>, Meta instant-form submissions (<code>onsite_conversion.lead_grouped</code>). College Funding Calls stay a total GHL count, so any calls these leads book still show under Everything Else.<br>
+    <b>4 Questions Lead Form is no longer shown</b> (Phil 2026-12-01; the campaign <code>TOF | 4 Questions Lead Form</code>, Main, ID 52583581834983, had no spend in the 7 days before). Like Webinar and Quiz, it is still kept out of Everything Else, the conversion rate and the decision budget if it ever spends again, but gets no tile, table line or budget card.<br>
     <b>Event mapping</b>: Webinar uses Meta <code>lead</code> (webinar registrations).
     Everything Else <b>College Funding Calls</b> <span class="src-tag hyros">Hyros</span> = <b>Hyros Meta-attributed Tax Scholarship calls</b> (Phil 2026-11-22): Hyros calls on the "Tax Scholarship 1 on 1 Meeting" calendar whose last-click source is a Meta ad, counted on the day the call was booked (Mountain time, cancellations included; Google, YouTube and no-source calls excluded). Refreshed about every 5 minutes by the local publisher.
     If the Hyros feed is unavailable or over an hour old, it falls back to the GHL count, tagged <span class="src-tag">GHL</span>: bookings on the GoHighLevel calendars embedded in the three Book-A-Call funnel pages (College Legetty /meta, Event Legetty /meta, Real Estate CFS home), read off those pages on every refresh and matched by calendar ID so a renamed or swapped calendar still counts, counted on the day they were booked (Mountain time, cancellations included; Google, YouTube and organic-search bookings excluded). <b>Only calls booked from a funnel page location count</b> (Phil 2026-11-16): legetty.com and realestatecollegefundingsecrets.com pages, judged by the page the contact booked from. Bookings made through a direct calendar link (bookings.collegefundingsecrets.com/widget/...) are left out, so the number matches the opt-ins in GHL's funnel stats. Refreshed about every 5 minutes.
@@ -595,7 +612,7 @@ async function fetchGhlBookingsFrom(url, viaApi) {
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const data = await resp.json();
   const ageMin = (Date.now() - Date.parse(data.generated_at)) / 60000;
-  if (!data.days || isNaN(ageMin)) throw new Error("unexpected file format");
+  if (!(data.days || data.ads) || isNaN(ageMin)) throw new Error("unexpected file format");
   return { ok: true, data, ageMin };
 }
 
@@ -915,16 +932,11 @@ function renderColumn(label, dateStr, webinarT, otherT, quizT, leadT, combinedT,
         <span class="col-label">${label}</span>
         <span class="col-date">${dateStr}</span>
       </div>
-      <!-- Webinar and Quiz Funnel tiles removed (Phil 2026-11-16); their spend is still
-           bucketed separately and stays out of Everything Else. -->
+      <!-- Webinar and Quiz Funnel tiles removed (Phil 2026-11-16), 4 Questions Lead Form tile
+           removed (Phil 2026-12-01); their spend is still bucketed separately and stays out
+           of Everything Else. -->
       <div class="bucket-label other-label">Everything Else</div>
       ${renderPeriodCard(label, dateStr, otherT, "other", callsFromGhl)}
-      <div class="bucket-label leadform-label">4 Questions Lead Form</div>
-      ${renderPeriodCard(label, dateStr, leadT, "leadform")}
-      <div class="combined-row">
-        <span>Combined</span>
-        <span>${fmtMoney(otherT.spend + leadT.spend)} &middot; ${fmtInt(otherT.scheduled_calls)} college funding calls &middot; ${fmtInt(leadT.form_leads)} lead form leads &middot; ${fmtInt(otherT.link_clicks + leadT.link_clicks)} clicks</span>
-      </div>
     </div>
   `;
 }
@@ -943,8 +955,9 @@ function renderSplitTable(accounts, period, ghlCalls, callsSrc) {
     const o = p.other   || emptyBucket();
     const q = p.quiz    || emptyBucket();
     const l = p.leadform || emptyBucket();
-    const lHasData = l.spend || l.impressions || l.link_clicks || l.form_leads;
-    // Webinar and Quiz rows removed (Phil 2026-11-16); their spend stays out of Everything Else.
+    // Webinar and Quiz rows removed (Phil 2026-11-16), 4 Questions Lead Form rows removed
+    // (Phil 2026-12-01); their spend stays out of Everything Else.
+    const lHasData = false;
     const wHasData = false;
     const qHasData = false;
     const oHasData = o.spend || o.impressions || o.link_clicks || o.scheduled_calls || (!wHasData && !qHasData && !lHasData);
@@ -1055,28 +1068,12 @@ function renderSplitTable(accounts, period, ghlCalls, callsSrc) {
           <td>${fmtInt(tO.link_clicks)}</td>
           <td>${cpcO === null ? '—' : fmtMoney(cpcO)}</td>
         </tr>
-        <tr class="subtotal leadform-row">
-          <td colspan="2"><b>Combined — 4 Questions Lead Form</b></td>
-          <td>${fmtMoney(tL.spend)}</td>
-          <td>${fmtInt(tL.form_leads)} <span class="conv-type">form leads</span></td>
-          <td>${cpLeadL === null ? '—' : fmtMoney(cpLeadL) + ' / lead'}</td>
-          <td>${fmtInt(tL.link_clicks)}</td>
-          <td>${cpcL === null ? '—' : fmtMoney(cpcL)}</td>
-        </tr>
-        <tr class="total">
-          <td colspan="2">Grand Total</td>
-          <td>${fmtMoney(tA.spend)}</td>
-          <td>${fmtInt(tO.scheduled_calls)}<span class="conv-type"> college funding calls</span> + ${fmtInt(tL.form_leads)}<span class="conv-type"> lead form leads</span></td>
-          <td>—</td>
-          <td>${fmtInt(tA.link_clicks)}</td>
-          <td>${cpcA === null ? '—' : fmtMoney(cpcA)}</td>
-        </tr>
       </tbody>
     </table>
   `;
 }
 
-function render(accounts, ghl, hy) {
+function render(accounts, ghl, hy, urlHtml) {
   const cT = callsFor(ghl, hy, "today"), cY = callsFor(ghl, hy, "yesterday");
   const callsToday = cT.n, callsY = cY.n;
   const tWToday = combinePeriodBucket(accounts, "today", "webinar");
@@ -1103,10 +1100,190 @@ function render(accounts, ghl, hy) {
       ${renderColumn("Today",     formatDate(0), tWToday, tOToday, tQToday, tLToday, tAToday, cT.src)}
       ${renderColumn("Yesterday", formatDate(1), tWY,     tOY,     tQY,     tLY,     tAY,     cY.src)}
     </div>
+    ${urlHtml || ""}
     <div class="section-title">Today — per account, split by bucket</div>
     ${renderSplitTable(accounts, "today", callsToday, cT.src)}
     <div class="section-title">Yesterday — per account, split by bucket</div>
     ${renderSplitTable(accounts, "yesterday", callsY, cY.src)}
+  `;
+}
+
+// ============================================================================
+// PER-URL TRACKER (Phil 2026-12-01)
+// Clicks, conversion rate and cost per landing-page URL for Today, Yesterday and
+// Last 7 days. Spend + link clicks = Meta ad-level insights, grouped by the URL each ad
+// sends people to. Calls = Hyros Meta-attributed Tax Scholarship calls credited (last
+// click) to each ad, the same calls as the College Funding Calls tile. Conversion rate =
+// calls / link clicks.
+// The ad -> URL map is ad_urls.json on the `adurls` branch, written every ~5 min by the
+// local publisher (ad_urls.py in the lance-bookings repo): the ad's own link, else the link
+// of the post it was built from, else the first-touch page GHL recorded with that ad's
+// h_ad_id (/meta-page and /meta-var folded into /meta). Ads it can't place yet are shown
+// on their own row so the totals still add up.
+// All campaigns count here (no webinar/quiz exclusion): the URL itself separates them.
+// ============================================================================
+const ADURLS_FILE = "ad_urls.json", ADURLS_BRANCH = "adurls";
+const URL_UNRESOLVED = "__unresolved__";
+
+async function fetchAdInsights(actId, preset) {
+  const url = new URL(`https://graph.facebook.com/v25.0/${actId}/insights`);
+  url.searchParams.set("date_preset", preset);
+  url.searchParams.set("level", "ad");
+  url.searchParams.set("fields", "ad_id,spend,inline_link_clicks");
+  url.searchParams.set("limit", "500");
+  url.searchParams.set("access_token", FB_TOKEN);
+  const rows = [];
+  let next = url.toString();
+  while (next) {
+    const json = await gfetch(next);
+    for (const r of (json.data || [])) rows.push(r);
+    next = json.paging && json.paging.next ? json.paging.next : null;
+  }
+  return rows;
+}
+
+const URL_PERIODS = [
+  { key: "today", preset: "today", label: "Today" },
+  { key: "yesterday", preset: "yesterday", label: "Yesterday" },
+  { key: "last7", preset: "last_7d", label: "Last 7 days" },
+];
+
+async function fetchUrlInsights() {
+  const jobs = [];
+  for (const a of ACCOUNTS) for (const p of URL_PERIODS) {
+    jobs.push(fetchAdInsights(a.id, p.preset)
+      .then(rows => ({ acct: a.label, period: p.key, rows }))
+      .catch(err => ({ acct: a.label, period: p.key, error: err.message })));
+  }
+  const res = await Promise.all(jobs);
+  const out = {};
+  for (const p of URL_PERIODS) out[p.key] = { rows: [], errors: [], since: null, until: null };
+  for (const r of res) {
+    const o = out[r.period];
+    if (r.error) { o.errors.push(`${r.acct}: ${r.error}`); continue; }
+    for (const row of r.rows) {
+      o.rows.push(row);
+      if (!o.since || row.date_start < o.since) o.since = row.date_start;
+      if (!o.until || row.date_stop > o.until) o.until = row.date_stop;
+    }
+  }
+  return out;
+}
+
+// YYYY-MM-DD keys from `since` to `until` inclusive.
+function dayKeysBetween(since, until) {
+  const keys = [];
+  if (!since || !until) return keys;
+  const d = new Date(since + "T00:00:00Z"), end = new Date(until + "T00:00:00Z");
+  while (d <= end) { keys.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); }
+  return keys;
+}
+
+// Day keys for each period, Mountain time. Meta's own date_start/date_stop win when present.
+function urlPeriodDays(ins) {
+  const { today, yesterday } = mtDateKeys();
+  const [y, m, d] = today.split("-").map(Number);
+  const back = n => new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10);
+  const fallback = { today: [today], yesterday: [yesterday], last7: dayKeysBetween(back(7), back(1)) };
+  const days = {};
+  for (const p of URL_PERIODS) {
+    const o = ins[p.key];
+    days[p.key] = (o && o.since) ? dayKeysBetween(o.since, o.until) : fallback[p.key];
+  }
+  return days;
+}
+
+function buildUrlTable(ins, adMap, hy) {
+  const ads = (adMap && adMap.ok && adMap.data.ads) || {};
+  const urlOf = id => ads[id] || URL_UNRESOLVED;
+  const hyOk = hy && hy.ok && hy.ageMin <= GHL_MAX_AGE_MIN;
+  const periodDays = urlPeriodDays(ins);
+  const table = {};  // url -> period -> {spend, clicks, calls}
+  const cell = (url, p) => {
+    table[url] = table[url] || {};
+    return table[url][p] = table[url][p] || { spend: 0, clicks: 0, calls: 0 };
+  };
+  const totals = {};
+  const missingHyDays = {};
+  for (const p of URL_PERIODS) {
+    totals[p.key] = { spend: 0, clicks: 0, calls: 0 };
+    for (const r of ins[p.key].rows) {
+      const c = cell(urlOf(r.ad_id), p.key);
+      const s = Number(r.spend) || 0, k = Number(r.inline_link_clicks) || 0;
+      c.spend += s; c.clicks += k;
+      totals[p.key].spend += s; totals[p.key].clicks += k;
+    }
+    missingHyDays[p.key] = 0;
+    if (!hyOk) continue;
+    for (const day of periodDays[p.key]) {
+      const dd = hy.data.days[day];
+      if (!dd || !dd.by_ad) { missingHyDays[p.key]++; continue; }
+      for (const [adId, n] of Object.entries(dd.by_ad)) {
+        cell(urlOf(adId), p.key).calls += n;
+        totals[p.key].calls += n;
+      }
+    }
+  }
+  const order = Object.keys(table).sort((a, b) => {
+    if (a === URL_UNRESOLVED) return 1;
+    if (b === URL_UNRESOLVED) return -1;
+    const sa = (table[a].last7 || {}).spend || 0, sb = (table[b].last7 || {}).spend || 0;
+    if (sb !== sa) return sb - sa;
+    return ((table[b].today || {}).spend || 0) - ((table[a].today || {}).spend || 0);
+  });
+  return { table, order, totals, hyOk, periodDays, missingHyDays };
+}
+
+function fmtDayRange(keys) {
+  if (!keys.length) return "";
+  const f = k => new Date(k + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const wd = k => new Date(k + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+  return keys.length === 1 ? `${wd(keys[0])}, ${f(keys[0])}` : `${f(keys[0])} – ${f(keys[keys.length - 1])}`;
+}
+
+function renderUrlTracker(ins, adMap, hy) {
+  const t = buildUrlTable(ins, adMap, hy);
+  const blank = { spend: 0, clicks: 0, calls: 0 };
+  const cells = (c, isTotal) => {
+    c = c || blank;
+    const rate = c.clicks > 0 ? c.calls / c.clicks * 100 : null;
+    const cpCall = c.calls > 0 ? c.spend / c.calls : null;
+    const cpc = c.clicks > 0 ? c.spend / c.clicks : null;
+    const callsTxt = t.hyOk ? `${fmtInt(c.calls)} ${c.calls === 1 ? "call" : "calls"}` : "calls unavailable";
+    return `
+      <td class="u-grp">${fmtInt(c.clicks)}<div class="u-sub">${cpc === null ? "—" : fmtMoney(cpc)} / click</div></td>
+      <td>${!t.hyOk || rate === null ? "—" : rate.toFixed(2) + "%"}<div class="u-sub">${callsTxt}</div></td>
+      <td>${fmtMoney(c.spend)}<div class="u-sub">${!t.hyOk || cpCall === null ? "—" : fmtMoney(cpCall)} / call</div></td>`;
+  };
+  const urlCell = url => url === URL_UNRESOLVED
+    ? `<td class="u-url"><span class="u-unres">Landing page not resolved yet</span><div class="u-sub">new post-based ads the map hasn't placed; calls Hyros could not tie to an ad</div></td>`
+    : `<td class="u-url"><a href="https://${url}" target="_blank" rel="noopener">${url}</a></td>`;
+  const body = t.order.map(url => `<tr>${urlCell(url)}${URL_PERIODS.map(p => cells(t.table[url][p.key])).join("")}</tr>`).join("");
+  const head1 = URL_PERIODS.map(p => `<th colspan="3" class="u-grp u-per">${p.label}<span class="u-dates">${fmtDayRange(t.periodDays[p.key])}</span></th>`).join("");
+  const head2 = URL_PERIODS.map(() => `<th class="u-grp">Clicks</th><th>Conv. rate</th><th>Cost</th>`).join("");
+  const errs = URL_PERIODS.flatMap(p => ins[p.key].errors.map(e => `${p.label}: ${e}`));
+  const notes = [];
+  if (errs.length) notes.push(`<span class="u-err">Some Meta queries failed, numbers below are partial: ${errs.join("; ")}</span>`);
+  if (!adMap || !adMap.ok) notes.push(`<span class="u-err">Ad-to-URL map unavailable (${adMap ? adMap.error : "not loaded"}); every ad shows as not resolved.</span>`);
+  else if (adMap.ageMin > GHL_MAX_AGE_MIN) notes.push(`Ad-to-URL map last updated ${Math.round(adMap.ageMin)} min ago; ads launched since then show as not resolved.`);
+  if (!t.hyOk) notes.push(`<span class="u-err">Hyros calls unavailable, so conversion rate and cost per call can't be shown.</span>`);
+  const gaps = URL_PERIODS.filter(p => t.hyOk && t.missingHyDays[p.key]).map(p => p.label);
+  if (gaps.length) notes.push(`Hyros per-ad calls missing for part of: ${gaps.join(", ")}.`);
+  return `
+    <div class="section-title">Per URL: clicks, conversion rate &amp; cost</div>
+    <div class="u-wrap">
+    <table class="u-table">
+      <thead>
+        <tr><th rowspan="2">Landing page URL</th>${head1}</tr>
+        <tr>${head2}</tr>
+      </thead>
+      <tbody>
+        ${body || `<tr><td colspan="10" class="err-cell">No ad delivery in these periods.</td></tr>`}
+        <tr class="total"><td>All URLs</td>${URL_PERIODS.map(p => cells(t.totals[p.key], true)).join("")}</tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="u-note">Conv. rate = College Funding Calls <span class="src-tag hyros">Hyros</span> ÷ link clicks. Cost = amount spent, with cost per click and per call underneath. Both ad accounts, every campaign. ${notes.join(" ")}</div>
   `;
 }
 
@@ -1209,7 +1386,6 @@ function renderBudget(perAccount) {
   const parts = perAccount.map(a => {
     if (a.error) return `<span class="bgt-acct"><b>${a.label}</b>: <span class="err">${a.error}</span></span>`;
     const bits = [`${fmtMoney(a.runToday)}/day`];
-    if (a.leadform > 0) bits.push(`<span style="color:#fda4af">+${fmtMoney(a.leadform)} 4Q lead form</span>`);
     if (a.scheduled > 0) bits.push(`<span style="color:#fcd34d">+${fmtMoney(a.scheduled)} scheduled</span>`);
     return `<span class="bgt-acct"><b>${a.label}</b>: ${bits.join(' ')}</span>`;
   }).join('');
@@ -1240,16 +1416,11 @@ function renderBudget(perAccount) {
   document.getElementById('budget').innerHTML = `
     <div class="budget-card">
       <div class="budget-label">Total Daily Budget</div>
-      <div class="budget-split three">
+      <div class="budget-split">
         <div class="bgt-stat">
           <div class="bgt-stat-lbl"><span class="tag today">Running today, excl. webinar, quiz &amp; lead form</span></div>
           <div class="budget-value">${fmtMoney(runGrand)}<span class="budget-per">/ day</span></div>
           <div class="budget-note">The decision number: active ad sets &amp; campaigns delivering today across both accounts, webinar, quiz and the 4 Questions Lead Form removed. Excludes lifetime-budget ad sets.</div>
-        </div>
-        <div class="bgt-stat leadform">
-          <div class="bgt-stat-lbl"><span class="tag leadform">4 Questions Lead Form</span></div>
-          <div class="budget-value">${fmtMoney(lfGrand)}<span class="budget-per">/ day</span></div>
-          <div class="budget-note">${lfGrand > 0 ? 'Active lead form campaign budget, tracked on its own.' : 'No active lead form budget right now.'}</div>
         </div>
         <div class="bgt-stat future">
           <div class="bgt-stat-lbl"><span class="tag combo">Scheduled (future start)</span></div>
@@ -1258,7 +1429,7 @@ function renderBudget(perAccount) {
         </div>
       </div>
       <div class="budget-breakdown">${parts}</div>
-      <div class="budget-total-line">All active budget (today + lead form + scheduled): <b>${fmtMoney(runGrand + lfGrand + schedGrand)}/day</b>${webGrand + quizGrand > 0 ? ` (plus ${fmtMoney(webGrand + quizGrand)}/day webinar/quiz, not shown)` : ''}</div>
+      <div class="budget-total-line">All active budget (today + scheduled): <b>${fmtMoney(runGrand + schedGrand)}/day</b>${webGrand + quizGrand + lfGrand > 0 ? ` (plus ${fmtMoney(webGrand + quizGrand + lfGrand)}/day webinar/quiz/4Q lead form, not shown)` : ''}</div>
       <details class="budget-details">
         <summary>Show every ad set &amp; campaign (${lineCount} line items)</summary>
         <table class="bgt-table">
@@ -1320,8 +1491,15 @@ async function refresh() {
   setBudgetLoading();
   const t0 = performance.now();
   try {
-    const [accounts, budgets, ghl, hy] = await Promise.all([fetchAll(), fetchAllBudgets(), fetchGhlBookings(), fetchGhlBookings(HYROS_BRANCH, HYROS_FILE)]);
-    render(accounts, ghl, hy);
+    // The ad -> URL map is read from raw.githubusercontent only (no api.github.com calls, which
+    // are capped at 60/hr per IP); a few minutes of cache staleness only delays brand-new ads.
+    const adMapP = fetchGhlBookingsFrom(`https://raw.githubusercontent.com/${GHL_REPO}/${ADURLS_BRANCH}/${ADURLS_FILE}`, false)
+      .catch(e => ({ ok: false, error: e.message }));
+    const [accounts, budgets, ghl, hy, urlIns, adMap] = await Promise.all([fetchAll(), fetchAllBudgets(), fetchGhlBookings(), fetchGhlBookings(HYROS_BRANCH, HYROS_FILE), fetchUrlInsights(), adMapP]);
+    let urlHtml;
+    try { urlHtml = renderUrlTracker(urlIns, adMap, hy); }
+    catch (e) { urlHtml = `<div class="section-title">Per URL</div><div class="status-banner error">Per-URL tracker failed: ${e.message}</div>`; }
+    render(accounts, ghl, hy, urlHtml);
     renderBudget(budgets);
     const errs = accounts.flatMap(a =>
       ["today","yesterday"].filter(p => a[p].error).map(p => `${a.label} (${p}): ${a[p].error}`)
